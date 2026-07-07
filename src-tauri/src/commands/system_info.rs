@@ -1,0 +1,24 @@
+// Recopilacion de informacion del sistema.
+// Delega la recoleccion al script PowerShell diagnostics/get-system-info.ps1.
+
+use super::scripts::run_script;
+
+/// Obtiene informacion completa del sistema ejecutando el script de diagnostico.
+///
+/// Este comando es un wrapper conveniente que ejecuta el script
+/// "diagnostics/get-system-info.ps1" y retorna su salida parseada como JSON.
+#[tauri::command]
+pub async fn get_system_info(
+    app: tauri::AppHandle,
+) -> Result<serde_json::Value, String> {
+    let result = run_script(app, "diagnostics/get-system-info.ps1".to_string()).await?;
+
+    if !result.success {
+        return Err(format!(
+            "El script de diagnostico fallo (codigo {}): {}",
+            result.exit_code, result.stderr
+        ));
+    }
+
+    Ok(result.stdout)
+}
