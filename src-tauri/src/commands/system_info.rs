@@ -11,7 +11,7 @@ use super::scripts::run_script;
 pub async fn get_system_info(
     app: tauri::AppHandle,
 ) -> Result<serde_json::Value, String> {
-    let result = run_script(app, "diagnostics/get-system-info.ps1".to_string()).await?;
+    let result = run_script(app, "diagnostics/get-system-info.ps1".to_string(), vec![]).await?;
 
     if !result.success {
         return Err(format!(
@@ -20,5 +20,6 @@ pub async fn get_system_info(
         ));
     }
 
-    Ok(result.stdout)
+    // El script devuelve { success, action, message, data }; solo nos interesa `data`.
+    Ok(result.stdout.get("data").cloned().unwrap_or(result.stdout))
 }

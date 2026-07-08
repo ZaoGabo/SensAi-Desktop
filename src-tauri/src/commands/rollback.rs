@@ -14,6 +14,7 @@ const ROLLBACK_FILE: &str = "rollback_log.json";
 /// Entrada individual en el registro de rollback.
 /// Contiene toda la informacion necesaria para revertir una optimizacion aplicada.
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
 pub struct RollbackEntry {
     /// Identificador unico de la entrada
     pub id: String,
@@ -123,4 +124,38 @@ pub fn remove_rollback_entry(
     }
 
     write_log(&app, &entries)
+}
+
+/// Ejecuta el script de reversion asociado a una entrada del registro de rollback.
+///
+/// Busca la entrada por `entry_id`, ejecuta su `revert_script` pasando el estado
+/// previo capturado como argumento `-PreviousState`, y si la reversion tiene exito
+/// elimina la entrada del registro.
+#[tauri::command]
+pub async fn execute_rollback(
+    app: tauri::AppHandle,
+    entry_id: String,
+) -> Result<super::scripts::ScriptResult, String> {
+    let entries = read_log(&app)?;
+    let entry = entries
+        .iter()
+        .find(|e| e.id == entry_id)
+        .cloned()
+        .ok_or_else(|| format!("Entrada de rollback no encontrada: {}", entry_id))?;
+
+    let previous_state_json = serde_json::to_string(&entry.previous_state)
+        .map_err(|e| format!("Error al serializar el estado previo: {}", e))?;
+
+    let result = super::scripts::run_script(
+        app.clone(),
+        entry.revert_script.clone(),
+        vec!["-PreviousState".to_string(), previous_state_json],
+    )
+    .await?;
+
+    if result.success {
+        remove_rollback_entry(app, entry_id)?;
+    }
+
+    Ok(result)
 }

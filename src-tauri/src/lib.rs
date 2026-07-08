@@ -20,10 +20,12 @@ pub fn run() {
             commands::scripts::run_script,
             // Informacion del sistema
             commands::system_info::get_system_info,
+            commands::processes::list_processes,
             // Gestion del registro de rollback
             commands::rollback::add_rollback_entry,
             commands::rollback::get_rollback_log,
             commands::rollback::remove_rollback_entry,
+            commands::rollback::execute_rollback,
         ])
         .run(tauri::generate_context!())
         .expect("Error fatal al iniciar la aplicacion SensAi Desktop");

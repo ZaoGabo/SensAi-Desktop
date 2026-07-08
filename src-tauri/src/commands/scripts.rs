@@ -7,6 +7,7 @@ use tauri::Manager;
 
 /// Resultado de la ejecucion de un script PowerShell.
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
 pub struct ScriptResult {
     /// Codigo de salida del proceso (0 = exito)
     pub exit_code: i32,
@@ -43,6 +44,8 @@ fn validate_script_path(script_path: &str) -> Result<(), String> {
 ///
 /// El parametro `script_path` debe ser una ruta relativa al directorio scripts/,
 /// por ejemplo: "gaming/disable-game-bar.ps1".
+/// El parametro `args` se reenvia tal cual al script como argumentos posicionales/nombrados
+/// de PowerShell, por ejemplo: ["-PreviousState", "{...}"].
 ///
 /// SEGURIDAD: Solo se ejecutan scripts dentro del directorio de recursos de la app.
 /// Se valida la ruta para prevenir ataques de path traversal.
@@ -50,6 +53,7 @@ fn validate_script_path(script_path: &str) -> Result<(), String> {
 pub async fn run_script(
     app: tauri::AppHandle,
     script_path: String,
+    args: Vec<String>,
 ) -> Result<ScriptResult, String> {
     // Validar la ruta antes de cualquier operacion
     validate_script_path(&script_path)?;
@@ -93,6 +97,7 @@ pub async fn run_script(
             "-File",
             &full_path.to_string_lossy(),
         ])
+        .args(&args)
         .output()
         .map_err(|e| format!("Error al ejecutar PowerShell: {}", e))?;
 
